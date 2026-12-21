@@ -4,9 +4,10 @@ Flask-based web interface with beautiful chat UI.
 """
 
 import os
-import json
-from flask import Flask, request, jsonify, send_from_directory
+
+from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.utils import secure_filename
+
 from agent import DataAnalystAgent
 
 app = Flask(__name__, static_folder='static')
