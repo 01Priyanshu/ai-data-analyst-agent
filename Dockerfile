@@ -21,6 +21,8 @@ RUN python -m pip install \
 
 COPY --chown=analyst:analyst . .
 
+RUN find /app -type f -name '*.py' -exec chmod 0644 {} +
+
 USER analyst
 
 FROM base AS test
@@ -34,7 +36,7 @@ RUN python -m pip install \
 
 USER analyst
 
-CMD ["python", "-m", "pytest", "tests/", "-q"]
+CMD ["python", "-m", "pytest", "tests/", "-q", "-p", "no:cacheprovider"]
 
 FROM base AS runtime
 
