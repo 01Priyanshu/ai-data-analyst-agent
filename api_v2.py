@@ -1,16 +1,18 @@
 import hashlib
 import hmac
+import logging
 import secrets
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 import duckdb
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from analyst_graph import plan_with_graph
 from analyst_v2 import AnalystV2
+from api_middleware import APIProtectionMiddleware
 from data_quality import generate_quality_report
 from data_sources import SUPPORTED_FORMATS, load_tabular_data
 from gemini_provider import GeminiProviderError, GeminiSQLProvider
@@ -24,11 +26,13 @@ SAMPLE_DATASET = (
 )
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_XLSX_EXPANDED_BYTES = 64 * 1024 * 1024
 MAX_ROWS = 50_000
 MAX_COLUMNS = 100
 
 PLAN_SECRET = secrets.token_bytes(32)
 
+logger = logging.getLogger("analyst.api")
 
 app = FastAPI(
     title="AI Data Analyst Agent V2",
@@ -36,8 +40,17 @@ app = FastAPI(
     version="2.0.0",
 )
 
+app.add_middleware(
+    APIProtectionMiddleware,
+    max_body_bytes=11 * 1024 * 1024,
+    max_concurrent=2,
+)
 
-def create_plan_token(sql: str, fingerprint: str) -> str:
+
+def create_plan_token(
+    sql: str,
+    fingerprint: str,
+) -> str:
     """Bind a query proposal to its dataset."""
 
     payload = f"{fingerprint}\n{sql}".encode()
@@ -49,8 +62,35 @@ def create_plan_token(sql: str, fingerprint: str) -> str:
     ).hexdigest()
 
 
+def validate_excel_archive(file_path: Path):
+    """Check declared Excel archive expansion limits."""
+
+    if file_path.suffix.lower() != ".xlsx":
+        return
+
+    with ZipFile(file_path) as archive:
+        members = archive.infolist()
+
+        if len(members) > 1000:
+            raise ValueError(
+                "Excel archive contains too many entries."
+            )
+
+        expanded_size = sum(
+            member.file_size
+            for member in members
+        )
+
+        if expanded_size > MAX_XLSX_EXPANDED_BYTES:
+            raise ValueError(
+                "Excel archive exceeds expansion limits."
+            )
+
+
 def load_checked_dataset(file_path: Path):
-    """Load a dataset and enforce application limits."""
+    """Load data and enforce application limits."""
+
+    validate_excel_archive(file_path)
 
     df = load_tabular_data(file_path)
 
@@ -68,7 +108,7 @@ def load_checked_dataset(file_path: Path):
 
 
 def inspect_dataset(file_path: Path) -> dict:
-    """Generate dataset profiling and statistical analysis."""
+    """Generate profiling and statistical analysis."""
 
     df = load_checked_dataset(file_path)
 
@@ -82,7 +122,10 @@ def read_uploaded_file(file: UploadFile):
     """Validate uploaded file size and extension."""
 
     filename = file.filename or ""
-    extension = Path(filename).suffix.lower()
+
+    extension = Path(
+        filename
+    ).suffix.lower()
 
     if extension not in SUPPORTED_FORMATS:
         raise HTTPException(
@@ -90,7 +133,9 @@ def read_uploaded_file(file: UploadFile):
             detail="Unsupported dataset format.",
         )
 
-    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    content = file.file.read(
+        MAX_UPLOAD_BYTES + 1
+    )
 
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
@@ -108,7 +153,7 @@ def read_uploaded_file(file: UploadFile):
 
 
 def get_analysis_dataset(file: UploadFile | None):
-    """Load an uploaded or sample dataset for analysis."""
+    """Load an uploaded or sample dataset."""
 
     try:
         if file is None:
@@ -123,7 +168,10 @@ def get_analysis_dataset(file: UploadFile | None):
         ).hexdigest()
 
         with TemporaryDirectory() as directory:
-            path = Path(directory) / f"dataset{extension}"
+            path = (
+                Path(directory)
+                / f"dataset{extension}"
+            )
 
             path.write_bytes(content)
 
@@ -132,6 +180,11 @@ def get_analysis_dataset(file: UploadFile | None):
         return df, fingerprint
 
     except (ValueError, OSError, BadZipFile) as error:
+        logger.warning(
+            "Dataset rejected: %s",
+            type(error).__name__,
+        )
+
         raise HTTPException(
             status_code=400,
             detail="Unable to process the supplied dataset.",
@@ -177,11 +230,23 @@ def inspect_uploaded_dataset(file: UploadFile):
 @app.post("/analysis/plan")
 def plan_analysis(
     question: Annotated[
-        str, Form(min_length=1, max_length=2000)
+        str,
+        Form(min_length=1, max_length=2000),
     ],
-    file: Annotated[UploadFile | None, File()] = None,
+    file: Annotated[
+        UploadFile | None,
+        File(),
+    ] = None,
 ):
     """Generate SQL without executing the proposed query."""
+
+    question = question.strip()
+
+    if not question:
+        raise HTTPException(
+            status_code=422,
+            detail="Question cannot be empty.",
+        )
 
     df, fingerprint = get_analysis_dataset(file)
 
@@ -223,9 +288,21 @@ def plan_analysis(
         }
 
     except GeminiProviderError as error:
+        logger.warning(
+            "AI provider failure: category=%s status=%s",
+            error.category,
+            error.status_code,
+        )
+
         raise HTTPException(
-            status_code=503,
+            status_code=error.status_code,
             detail=str(error),
+        ) from error
+
+    except (ValueError, duckdb.Error) as error:
+        raise HTTPException(
+            status_code=422,
+            detail="Unable to prepare the analysis.",
         ) from error
 
     finally:
@@ -236,13 +313,18 @@ def plan_analysis(
 @app.post("/analysis/execute")
 def execute_analysis(
     sql: Annotated[
-        str, Form(min_length=1, max_length=8000)
+        str,
+        Form(min_length=1, max_length=8000),
     ],
     plan_token: Annotated[
-        str, Form(min_length=64, max_length=64)
+        str,
+        Form(min_length=64, max_length=64),
     ],
     approved: Annotated[bool, Form()],
-    file: Annotated[UploadFile | None, File()] = None,
+    file: Annotated[
+        UploadFile | None,
+        File(),
+    ] = None,
 ):
     """Execute an explicitly approved query proposal."""
 
@@ -265,7 +347,9 @@ def execute_analysis(
     ):
         raise HTTPException(
             status_code=400,
-            detail="The query or dataset does not match the plan.",
+            detail=(
+                "The query or dataset does not match the plan."
+            ),
         )
 
     analyst = AnalystV2(
@@ -277,7 +361,15 @@ def execute_analysis(
 
         return analyst.execute(sql)
 
-    except (SQLValidationError, duckdb.Error) as error:
+    except (
+        SQLValidationError,
+        duckdb.Error,
+    ) as error:
+        logger.warning(
+            "Query execution rejected: %s",
+            type(error).__name__,
+        )
+
         raise HTTPException(
             status_code=422,
             detail="Unable to execute the proposed query.",
