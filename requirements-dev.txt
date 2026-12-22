@@ -1,6 +1,5 @@
--r requirements.txt
+-r requirements-benchmark.txt
 pytest
 pytest-cov
 ruff
-python-dotenv
 httpx
