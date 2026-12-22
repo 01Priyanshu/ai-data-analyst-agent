@@ -8,3 +8,6 @@ pyarrow
 pandera
 sqlglot
 langgraph
+fastapi
+uvicorn
+python-multipart

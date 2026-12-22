@@ -22,6 +22,7 @@ htmlcov/
 # Generated files
 uploads/
 static/charts/
+reports/statistical_report.json
 *.log
 
 # Operating system
