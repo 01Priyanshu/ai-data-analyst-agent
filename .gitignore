@@ -28,3 +28,4 @@ reports/statistical_report.json
 # Operating system
 .DS_Store
 Thumbs.db
+reports/
