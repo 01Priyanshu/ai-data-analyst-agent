@@ -1,6 +1,7 @@
 import argparse
 import json
 
+from analyst_graph import plan_with_graph
 from analyst_v2 import AnalystV2
 from gemini_provider import GeminiSQLProvider
 
@@ -27,7 +28,24 @@ def main():
         print("\nDATASET PROFILE")
         print(json.dumps(profile, indent=2, default=str))
 
-        proposed_sql = analyst.plan(args.question)
+        planning_result = plan_with_graph(
+            analyst,
+            args.question,
+            max_attempts=3,
+        )
+
+        print("\nQUERY PLANNING")
+        print(f"Attempts: {planning_result['attempts']}")
+        print(f"Status: {planning_result['status']}")
+
+        if planning_result["status"] != "approved_for_review":
+            print(
+                "Query rejected:",
+                planning_result.get("error", ""),
+            )
+            return
+
+        proposed_sql = planning_result["validated_sql"]
 
         print("\nPROPOSED SQL")
         print(proposed_sql)

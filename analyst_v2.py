@@ -21,6 +21,8 @@ class AnalystV2:
         self.profile = None
 
     def load_dataset(self, file_path: str | Path) -> dict:
+        """Load a dataset and generate a quality report."""
+
         df = load_tabular_data(file_path)
 
         profile = generate_quality_report(df)
@@ -80,13 +82,16 @@ class AnalystV2:
         if not records:
             return "The query returned no matching records."
 
-        if len(records) == 1 and len(records[0]) == 1:
-            column, value = next(iter(records[0].items()))
+        if len(records) == 1:
+            values = []
 
-            if value is None:
-                return f"{column}: unavailable"
+            for column, value in records[0].items():
+                if value is None:
+                    value = "unavailable"
 
-            return f"{column}: {value}"
+                values.append(f"{column}: {value}")
+
+            return " | ".join(values)
 
         return (
             f"The query returned {len(records)} rows. "
@@ -94,4 +99,6 @@ class AnalystV2:
         )
 
     def close(self) -> None:
+        """Close the analytics database connection."""
+
         self.engine.close()
