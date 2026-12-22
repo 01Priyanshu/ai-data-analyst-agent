@@ -3,7 +3,10 @@ import json
 
 from analyst_graph import plan_with_graph
 from analyst_v2 import AnalystV2
-from gemini_provider import GeminiSQLProvider
+from gemini_provider import (
+    GeminiProviderError,
+    GeminiSQLProvider,
+)
 
 
 def main():
@@ -43,7 +46,7 @@ def main():
                 "Query rejected:",
                 planning_result.get("error", ""),
             )
-            return
+            return 1
 
         proposed_sql = planning_result["validated_sql"]
 
@@ -56,16 +59,23 @@ def main():
 
         if approval != "y":
             print("Query cancelled.")
-            return
+            return 0
 
         result = analyst.execute(proposed_sql)
 
         print("\nVERIFIED ANALYSIS")
         print(json.dumps(result, indent=2, default=str))
 
+        return 0
+
     finally:
         analyst.close()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        raise SystemExit(main())
+
+    except GeminiProviderError as error:
+        print(f"\nAI SERVICE ERROR: {error}")
+        raise SystemExit(1) from None
