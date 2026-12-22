@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from pathlib import Path
 
+import pandas as pd
+
 from data_quality import generate_quality_report
 from data_sources import load_tabular_data
 from query_engine import QueryEngine
@@ -21,9 +23,14 @@ class AnalystV2:
         self.profile = None
 
     def load_dataset(self, file_path: str | Path) -> dict:
-        """Load a dataset and generate a quality report."""
+        """Load a dataset from a supported file."""
 
         df = load_tabular_data(file_path)
+
+        return self.load_dataframe(df)
+
+    def load_dataframe(self, df: pd.DataFrame) -> dict:
+        """Load an existing DataFrame into the analytics engine."""
 
         profile = generate_quality_report(df)
 
