@@ -43,7 +43,7 @@ jobs:
         run: |
           docker run --rm \
             ai-data-analyst-agent:test \
-            ruff check \
+            ruff check --no-cache \
             tests/ \
             api_v2.py \
             api_middleware.py \
@@ -59,7 +59,7 @@ jobs:
         run: |
           docker run --rm \
             ai-data-analyst-agent:test \
-            python -m pytest tests/ -q
+            python -m pytest tests/ -q -p no:cacheprovider
 
       - name: Build runtime image
         run: |
