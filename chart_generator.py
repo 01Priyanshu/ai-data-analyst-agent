@@ -4,14 +4,13 @@ Creates beautiful charts from data analysis results using matplotlib.
 """
 
 import matplotlib
+
 matplotlib.use('Agg')  # Non-interactive backend
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
-import pandas as pd
-import io
 import base64
+import io
 import os
 
+import matplotlib.pyplot as plt
 
 # Style configuration
 COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6']

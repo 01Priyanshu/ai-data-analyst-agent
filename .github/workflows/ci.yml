@@ -1,0 +1,90 @@
+name: AI Data Analyst CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    name: Linux Build and Tests
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build testing image
+        run: |
+          docker build \
+            --target test \
+            -t ai-data-analyst-agent:test .
+
+      - name: Validate Python dependencies
+        run: |
+          docker run --rm \
+            ai-data-analyst-agent:test \
+            python -m pip check
+
+      - name: Lint V2 modules
+        run: |
+          docker run --rm \
+            ai-data-analyst-agent:test \
+            ruff check --no-cache \
+            tests/ \
+            api_v2.py \
+            api_middleware.py \
+            query_engine.py \
+            gemini_provider.py \
+            sql_guard.py \
+            benchmark_cases.py \
+            evaluation.py \
+            performance_benchmark.py \
+            synthetic_data.py
+
+      - name: Run automated tests
+        run: |
+          docker run --rm \
+            ai-data-analyst-agent:test \
+            python -m pytest tests/ -q -p no:cacheprovider
+
+      - name: Build runtime image
+        run: |
+          docker build \
+            --target runtime \
+            -t ai-data-analyst-agent:v2 .
+
+      - name: Smoke test runtime container
+        run: |
+          docker run -d \
+            --name analyst-smoke \
+            -p 127.0.0.1:8000:8000 \
+            ai-data-analyst-agent:v2
+
+          trap 'docker logs analyst-smoke; docker rm -f analyst-smoke' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent \
+              http://127.0.0.1:8000/api/health; then
+              echo "API health check passed."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "API health check failed."
+          exit 1

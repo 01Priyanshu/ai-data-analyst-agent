@@ -3,10 +3,10 @@ Data Loader & Profiler Module
 Handles CSV loading, data profiling, and SQLite database creation.
 """
 
-import pandas as pd
-import sqlite3
 import os
-import json
+import sqlite3
+
+import pandas as pd
 
 
 class DataLoader:
@@ -33,7 +33,7 @@ class DataLoader:
 
             return self.get_profile()
         except Exception as e:
-            return {"error": f"Failed to load CSV: {str(e)}"}
+            return {"error": f"Failed to load CSV: {e!s}"}
 
     def get_profile(self) -> dict:
         """Generate a comprehensive data profile."""
@@ -92,7 +92,7 @@ class DataLoader:
                 "preview": result_df.to_string(index=False, max_rows=20),
             }
         except Exception as e:
-            return {"error": f"SQL Error: {str(e)}", "query": query}
+            return {"error": f"SQL Error: {e!s}", "query": query}
 
     def get_sample(self, n: int = 5) -> str:
         """Return a sample of the data as a formatted string."""

@@ -3,16 +3,17 @@ AI Data Analyst Agent
 Powered by Google Gemini API - Analyzes datasets using natural language.
 """
 
-import os
 import json
+import os
 import re
-from data_loader import DataLoader
+
 from chart_generator import (
     create_bar_chart,
+    create_horizontal_bar_chart,
     create_line_chart,
     create_pie_chart,
-    create_horizontal_bar_chart,
 )
+from data_loader import DataLoader
 
 try:
     from google import genai
@@ -138,7 +139,7 @@ You have access to a dataset loaded into an SQLite database. Here is the schema 
             result = json.loads(raw_text)
 
             # Execute the SQL query to get actual data
-            if "sql_query" in result and result["sql_query"]:
+            if result.get("sql_query"):
                 sql_result = self.loader.run_sql(result["sql_query"])
                 result["sql_result"] = sql_result
 
@@ -168,7 +169,7 @@ You have access to a dataset loaded into an SQLite database. Here is the schema 
             }
         except Exception as e:
             return {
-                "answer": f"Error analyzing data: {str(e)}",
+                "answer": f"Error analyzing data: {e!s}",
                 "chart": None,
                 "insights": [],
             }

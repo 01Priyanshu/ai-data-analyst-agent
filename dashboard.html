@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Data Analyst — Analytics Workspace</title>
+<script src="/plotly.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg:#f3f6fa; --surface:#fff; --line:#e3e9f0; --text:#162239;
+  --muted:#66758a; --accent:#087f82; --accent-strong:#06686b; --soft:#e5f6f4;
+  --shadow:0 2px 5px #14243b08,0 8px 24px #14243b05;
+  --nav:#15243b; --nav-text:#9fb0c8; --nav-active:#2a405b;
+  --danger:#b42336; --danger-bg:#fff0f1; --success:#087e5d;
+  --code:#12243a; --code-text:#d3e9f4; --grid:#e5ebf0;
+}
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#0e1625; --surface:#172235; --line:#2b394e; --text:#eff5fb;
+  --muted:#a6b5c9; --accent:#4ed9c6; --accent-strong:#79e8d6; --soft:#173c42;
+  --shadow:0 3px 14px #060c1740; --nav:#101b2c; --nav-text:#a5b6cf;
+  --nav-active:#233951; --danger:#ffadb8; --danger-bg:#422532; --success:#70e6b5;
+  --code:#0d1728; --code-text:#d3e9f4; --grid:#304159;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif}
+a{color:inherit;text-decoration:none} button,input,textarea{font:inherit}
+button{cursor:pointer} button:disabled{cursor:not-allowed;opacity:.47}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #6ab6f2;outline-offset:2px}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.shell{display:grid;grid-template-columns:226px minmax(0,1fr);min-height:100vh}
+.sidebar{background:var(--nav);color:var(--nav-text);position:sticky;top:0;height:100vh;padding:30px 17px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 32px;color:white}
+.brand-icon{width:39px;height:39px;border-radius:12px;background:#25b7aa;display:grid;place-items:center;color:#0e2b3a;box-shadow:0 4px 14px #071b2a60}
+.brand-icon svg{width:24px;height:24px;stroke-width:2.4}
+.brand-name{font-size:15px;font-weight:750;letter-spacing:-.4px;line-height:1.2}
+.brand small{display:block;font-size:11px;color:#a7bad1;margin-top:4px;font-weight:400}
+.navlabel{font-size:10px;text-transform:uppercase;letter-spacing:1.15px;color:#8fa4bf;padding:0 11px 10px;font-weight:700}
+.nav{display:grid;gap:4px}
+.nav a{display:flex;align-items:center;gap:11px;padding:12px;border-radius:8px;color:#aabbcf;font-weight:550}
+.nav a:hover,.nav a.active{background:var(--nav-active);color:white}
+.nav a.active{box-shadow:inset 3px 0 #3ed1c2}
+.nav a svg{width:18px;height:18px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #30445d;padding:18px 9px 0;font-size:11px;line-height:1.6;color:#9eb3cd}
+.sidebar-bottom strong{display:block;color:#e7eef9;font-size:12px;margin-bottom:3px}
+.main{min-width:0}
+.topbar{height:68px;display:flex;justify-content:space-between;align-items:center;padding:0 32px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.crumb{color:var(--muted);font-size:13px}.crumb strong{color:var(--text);font-weight:650}
+.top-actions{display:flex;align-items:center;gap:12px}
+.action-link{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:12px;font-weight:600}
+.action-link:hover{color:var(--accent)}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px}
+.content{max-width:1530px;margin:auto;padding:29px 32px 50px}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,2.5vw,34px);font-weight:740;line-height:1.2;letter-spacing:-1.15px}
+.heading-sub{color:var(--muted);font-size:13px;margin-top:6px}
+.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.button{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;font-size:12px;font-weight:680;white-space:nowrap;min-height:38px}
+.button svg{width:16px;height:16px}
+.button:hover:not(:disabled){box-shadow:0 2px 9px #14243b18;border-color:var(--accent)}
+.button.primary{background:var(--accent);border-color:var(--accent);color:white}
+html[data-theme="dark"] .button.primary{color:#102d32}
+.dataset-strip{display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 18px;margin-bottom:19px;box-shadow:var(--shadow)}
+.file-icon{width:36px;height:36px;display:grid;place-items:center;color:var(--accent);background:var(--soft);border-radius:9px;flex:none}
+.file-icon svg{width:21px;height:21px}
+.dataset-info{min-width:0;flex:1}
+.dataset-info strong{font-size:13px;display:block;overflow-wrap:anywhere}
+.dataset-info small{color:var(--muted);font-size:11px}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;max-width:45%}
+.status:before{content:"";width:7px;height:7px;background:var(--muted);border-radius:50%;flex:none}
+.status.success{color:var(--success)}.status.success:before{background:var(--success)}
+.status.error{color:var(--danger)}.status.error:before{background:var(--danger)}
+.status.busy:before{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:23px}
+.metric,.card{background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:13px;min-width:0}
+.metric{padding:17px 18px 16px;position:relative}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font-size:12px;font-weight:600}
+.metric-icon{width:30px;height:30px;border-radius:8px;background:var(--soft);color:var(--accent);display:grid;place-items:center}
+.metric:nth-child(2) .metric-icon{background:#e9edfc;color:#5165c1}
+.metric:nth-child(4) .metric-icon{background:#fff0e0;color:#b66622}
+html[data-theme="dark"] .metric:nth-child(2) .metric-icon{background:#2e365c;color:#a9b9ff}
+html[data-theme="dark"] .metric:nth-child(4) .metric-icon{background:#553e2e;color:#ffc18b}
+.metric-icon svg{width:17px;height:17px}
+.metric-value{font-size:31px;font-weight:730;letter-spacing:-1.2px;margin-top:9px;display:block;font-variant-numeric:tabular-nums;line-height:1.25}
+.metric-note{font-size:11px;color:var(--muted);margin-top:5px;display:block}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:27px 0 12px}
+.section-heading h2{font-size:18px;font-weight:710;letter-spacing:-.35px}
+.section-heading small{font-size:12px;color:var(--muted)}
+.overview-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.card-head{padding:18px 19px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--line)}
+.card-head h3{font-size:14px;font-weight:710;letter-spacing:-.15px}
+.card-head p{font-size:11px;color:var(--muted);margin-top:3px}
+.card-body{padding:18px 19px}
+.chart{width:100%;min-height:295px;display:block}
+.placeholder{min-height:225px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px;padding:28px}
+.assistant-heading{display:flex;align-items:center;gap:10px}
+.spark{background:var(--soft);color:var(--accent);display:grid;place-items:center;width:35px;height:35px;border-radius:9px;flex:none}
+.assistant-card .card-body{display:flex;flex-direction:column;gap:13px}
+.label{font-weight:650;font-size:12px;display:block;margin-bottom:7px}
+textarea{width:100%;min-height:104px;padding:12px;border:1px solid var(--line);background:var(--bg);border-radius:9px;color:var(--text);resize:vertical;line-height:1.6}
+.suggestion-label{font-size:11px;color:var(--muted)}
+.suggestions{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:11px;text-align:left}
+.chip:hover{color:var(--accent);border-color:var(--accent)}
+.full{width:100%}
+.privacy{font-size:11px;color:var(--muted);display:flex;gap:7px;align-items:flex-start;line-height:1.5}
+.privacy svg{width:15px;height:15px;margin-top:2px}
+.review{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.review-title{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:5px}
+.review-meta{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+pre{background:var(--code);color:var(--code-text);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Consolas,monospace;margin:10px 0}
+.table-wrap{overflow:auto;max-height:340px}
+table{border-collapse:collapse;width:100%;font-size:12px;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--bg);color:var(--muted);font-weight:650;padding:11px 14px;z-index:1}
+td{padding:11px 14px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--soft)}
+.table-card .placeholder{min-height:180px}
+.table-card .table-wrap{padding:0 5px 7px}
+.muted{color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+.result-card{margin-top:16px}
+.result-summary{background:var(--soft);padding:13px 15px;border-radius:9px;border-left:3px solid var(--accent);font-size:15px;font-weight:650;color:var(--text);overflow-wrap:anywhere}
+.result-details{margin:10px 0 14px;font-size:11px;color:var(--muted)}
+.results-table{border:1px solid var(--line);border-radius:9px}
+.chart-note{font-size:11px;color:var(--muted);margin:8px 2px 0}
+footer{font-size:11px;color:var(--muted);margin-top:28px;text-align:center}
+@media(max-width:1100px){
+ .shell{grid-template-columns:190px minmax(0,1fr)}
+ .content{padding:24px 22px 40px}
+ .topbar{padding:0 22px}
+ .overview-grid{grid-template-columns:1fr}
+ .page-heading{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ .shell{display:block}
+ .sidebar{height:auto;position:static;padding:14px 14px 0}
+ .brand{padding:0 6px 12px}
+ .navlabel,.sidebar-bottom{display:none}
+ .nav{display:flex;overflow:auto;gap:4px;padding-bottom:9px}
+ .nav a{white-space:nowrap;padding:8px 9px;font-size:11px}
+ .nav a svg{width:15px;height:15px}
+ .topbar{height:55px;padding:0 15px}
+ .content{padding:21px 14px 35px}
+ .metrics{grid-template-columns:repeat(2,1fr);gap:10px}
+ .metric{padding:13px}
+ .metric-value{font-size:25px}
+ .metric-icon{width:26px;height:26px}
+ .dataset-strip{flex-wrap:wrap}
+ .status{max-width:100%;width:100%}
+ .page-heading .actions{width:100%}
+ .page-heading .button{flex:1}
+ .section-heading small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M4 19V12m5 7V7m5 12v-4m5 4V4"/><path d="m3 8 6-5 5 7 6-7"/></svg></div>
+      <div class="brand-name">AI Data Analyst<small>Analytics workspace</small></div>
+    </div>
+    <div class="navlabel">Workspace</div>
+    <nav class="nav" aria-label="Workspace navigation">
+      <a href="#overview" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+      <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2zM19 1v4m-2-2h4"/></svg>AI assistant</a>
+      <a href="#quality-section"><svg viewBox="0 0 24 24"><path d="M12 22s8-3 8-11V5l-8-3-8 3v6c0 8 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>Data quality</a>
+      <a href="#statistics-section"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16V9m7 7V4m7 12v-5"/></svg>Statistics</a>
+      <a href="#correlations-section"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><circle cx="7" cy="15" r="1.5"/><circle cx="12" cy="11" r="1.5"/><circle cx="17" cy="6" r="1.5"/><circle cx="18" cy="15" r="1.5"/></svg>Correlations</a>
+    </nav>
+    <div class="sidebar-bottom"><strong>Local workspace</strong>Python · FastAPI · DuckDB<br>Built by Priyanshu Patra</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">Workspace / <strong>Analytics</strong></div>
+      <div class="top-actions">
+        <a class="action-link" href="/api/docs" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg>API docs
+        </a>
+        <button id="theme" class="icon-btn" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4z"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="content" id="overview">
+      <div class="page-heading">
+        <div>
+          <h1>Dataset overview</h1>
+          <p class="heading-sub">Explore data quality, patterns and business questions.</p>
+        </div>
+        <div class="actions">
+          <button class="button" id="sample"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>Sample dataset</button>
+          <button class="button" id="download" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export report</button>
+          <button class="button primary" id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Upload dataset</button>
+          <input type="file" id="file" accept=".csv,.xlsx,.parquet" hidden>
+        </div>
+      </div>
+
+      <div class="dataset-strip">
+        <div class="file-icon"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 13h8m-8 4h8"/></svg></div>
+        <div class="dataset-info"><strong id="datasetName">No dataset loaded</strong><small id="datasetMeta">CSV, Excel or Parquet · Up to 10 MB</small></div>
+        <div id="status" class="status" role="status" aria-live="polite">Ready</div>
+      </div>
+
+      <section class="metrics" aria-label="Dataset metrics">
+        <article class="metric"><div class="metric-top">Records<div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></div></div><strong class="metric-value" id="rows">—</strong><span class="metric-note">Rows in dataset</span></article>
+        <article class="metric"><div class="metric-top">Columns<div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M5 4v16m7-16v16m7-16v16"/></svg></div></div><strong class="metric-value" id="columns">—</strong><span class="metric-note" id="numericNote">Numerical fields</span></article>
+        <article class="metric"><div class="metric-top">Completeness<div class="metric-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div></div><strong class="metric-value" id="completeness">—</strong><span class="metric-note" id="missingNote">Missing cells</span></article>
+        <article class="metric"><div class="metric-top">Duplicate rows<div class="metric-icon"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></div></div><strong class="metric-value" id="duplicates">—</strong><span class="metric-note">Exact duplicate records</span></article>
+      </section>
+
+      <div class="section-heading"><h2>Explore and analyze</h2><small>Evidence-grounded insights</small></div>
+      <section class="overview-grid">
+        <article class="card">
+          <div class="card-head"><div><h3>Numeric correlations</h3><p>Pearson correlation · −1 to +1</p></div></div>
+          <div class="card-body"><div id="correlation" class="chart"><div class="placeholder">Waiting for dataset…</div></div><p class="chart-note" id="corrNote">Correlation does not establish causation.</p></div>
+        </article>
+
+        <article class="card assistant-card" id="assistant">
+          <div class="card-head">
+            <div class="assistant-heading"><div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2zM19 1v4m-2-2h4"/></svg></div><div><h3>AI analytics assistant</h3><p>Natural language to validated SQL</p></div></div>
+          </div>
+          <div class="card-body">
+            <div><label class="label" for="question">What would you like to know?</label><textarea id="question" maxlength="2000" placeholder="e.g. Which region has the highest total revenue?"></textarea></div>
+            <div class="suggestion-label">Try a question</div>
+            <div id="suggestions" class="suggestions"></div>
+            <button id="plan" class="button primary full" disabled>Generate SQL proposal <svg viewBox="0 0 24 24"><path d="m7 5 7 7-7 7"/></svg></button>
+            <div id="review" class="review hidden">
+              <div class="review-title">Review SQL before execution</div>
+              <p id="planInfo" class="review-meta"></p>
+              <pre id="sql"></pre>
+              <div class="actions"><button id="execute" class="button primary">Approve &amp; execute</button><button id="cancel" class="button">Cancel</button></div>
+            </div>
+            <p class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Your question and column schema are sent to Gemini. Use non-sensitive data.</p>
+          </div>
+        </article>
+      </section>
+
+      <article id="resultPanel" class="card result-card hidden">
+        <div class="card-head"><div><h3>Verified query results</h3><p>Values calculated by DuckDB</p></div><button class="button" id="resultExport">Export results</button></div>
+        <div class="card-body"><div id="answer" class="result-summary"></div><p id="resultInfo" class="result-details"></p><div id="results" class="table-wrap results-table"></div><div id="resultChart" class="chart hidden"></div></div>
+      </article>
+
+      <div class="section-heading" id="quality-section"><h2>Data quality</h2><small>Column-level checks and unusual values</small></div>
+      <section class="overview-grid">
+        <article class="card table-card">
+          <div class="card-head"><div><h3>Column profile</h3><p>Data types, completeness and cardinality</p></div></div>
+          <div id="quality" class="table-wrap"><div class="placeholder">Waiting for dataset…</div></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><h3>Outliers by column</h3><p>Interquartile range (IQR) detection</p></div></div>
+          <div class="card-body"><div id="anomalyChart" class="chart"><div class="placeholder">Waiting for dataset…</div></div><p class="chart-note" id="anomalyNote">Flagged observations are not necessarily errors.</p></div>
+        </article>
+      </section>
+
+      <div class="section-heading" id="statistics-section"><h2>Descriptive statistics</h2><small>Distribution summaries for numerical fields</small></div>
+      <article class="card table-card"><div id="statistics" class="table-wrap"><div class="placeholder">Waiting for dataset…</div></div></article>
+      <div class="section-heading" id="correlations-section"><h2>Strong correlations</h2><small>Absolute correlation ≥ 0.8</small></div>
+      <article class="card table-card"><div id="strongCorrelations" class="table-wrap"><div class="placeholder">Waiting for dataset…</div></div></article>
+      <footer>AI Data Analyst Agent V2 · Analytics workspace</footer>
+    </main>
+  </div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let activeFile = null, report = null, currentPlan = null, lastResult = null, busy = false;
+const numberFormat = new Intl.NumberFormat("en-US", {maximumFractionDigits:4});
+const label = input => String(input).replaceAll("<","‹").replaceAll(">","›").replaceAll("&","＆");
+const format = value => value === null || value === undefined ? "—" : typeof value === "number" ? numberFormat.format(value) : String(value);
+
+function status(message, type="") {
+    $("status").textContent = message;
+    $("status").className = "status " + type;
+}
+
+function controls() {
+    for (const id of ["sample","upload","file","question","theme","cancel"]) $(id).disabled = busy;
+    $("download").disabled = busy || !report;
+    $("plan").disabled = busy || !report;
+    $("execute").disabled = busy || !currentPlan;
+    $("resultExport").disabled = busy || !lastResult;
+}
+
+async function action(callback) {
+    if (busy) return;
+    busy = true;
+    controls();
+    try { await callback(); }
+    catch (error) { status(error.message || "The request could not be completed.", "error"); }
+    finally { busy = false; controls(); }
+}
+
+async function request(url, options={}) {
+    const response = await fetch(url, options);
+    let body;
+    try { body = await response.json(); }
+    catch { throw new Error("The analytics service returned an invalid response."); }
+    if (!response.ok) {
+        throw new Error(typeof body.detail === "string" ? body.detail : "The request could not be completed.");
+    }
+    return body;
+}
+
+function empty(target, message) {
+    target.replaceChildren();
+    const div = document.createElement("div");
+    div.className = "placeholder";
+    div.textContent = message;
+    target.append(div);
+}
+
+function table(target, columns, records) {
+    target.replaceChildren();
+    if (!records.length) { empty(target, "No matching records."); return; }
+    const element = document.createElement("table");
+    const header = element.createTHead().insertRow();
+    for (const column of columns) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = column;
+        header.append(th);
+    }
+    const body = element.createTBody();
+    for (const record of records) {
+        const row = body.insertRow();
+        for (const value of record) row.insertCell().textContent = format(value);
+    }
+    target.append(element);
+}
+
+function themeVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function layout(extra={}) {
+    return {
+        paper_bgcolor:"transparent", plot_bgcolor:"transparent",
+        font:{color:themeVar("--muted"),family:"Inter, Segoe UI, sans-serif",size:11},
+        coloraxis:{colorbar:{thickness:10}},
+        margin:{l:88,r:12,t:5,b:65}, height:295, autosize:true,
+        ...extra
+    };
+}
+
+const chartConfig = {responsive:true,displaylogo:false,modeBarButtonsToRemove:["lasso2d","select2d"]};
+
+async function chart(id, data, options) {
+    const target = $(id);
+    if (!window.Plotly) {
+        empty(target, "Chart library unavailable. Review the data tables instead.");
+        return;
+    }
+    // Clear initial placeholder text before Plotly mounts its DOM.
+    if (!target.classList.contains("js-plotly-plot")) target.replaceChildren();
+    await Plotly.react(target, data, layout(options), chartConfig);
+}
+
+function clearChart(id, message) {
+    if (window.Plotly) Plotly.purge($(id));
+    if (message) empty($(id), message);
+    else $(id).replaceChildren();
+}
+
+function resetQuery() {
+    currentPlan = null; lastResult = null;
+    $("review").classList.add("hidden");
+    $("resultPanel").classList.add("hidden");
+    $("sql").textContent = "";
+    clearChart("resultChart");
+}
+
+function suggestions() {
+    const container = $("suggestions");
+    container.replaceChildren();
+    const isSample = activeFile === null;
+    const prompts = isSample ? [
+        "Total revenue by region",
+        "Highest-profit product",
+        "Average unit price"
+    ] : ["How many records are there?", "Show a preview of the data"];
+    for (const prompt of prompts) {
+        const button = document.createElement("button");
+        button.className = "chip";
+        button.type = "button";
+        button.textContent = prompt;
+        button.onclick = () => {
+            if (!busy) { $("question").value = prompt; $("question").focus(); }
+        };
+        container.append(button);
+    }
+}
+
+async function renderCharts() {
+    const stats = report.statistics;
+    const names = Object.keys(stats.correlation_matrix);
+    const shown = names.slice(0,12);
+    if (shown.length) {
+        const z = shown.map(first => shown.map(second => stats.correlation_matrix[first][second]));
+        await chart("correlation", [{
+            type:"heatmap", x:shown.map(label), y:shown.map(label), z,
+            zmin:-1,zmax:1,
+            text: z.map(row => row.map(v => v === null ? "" : v.toFixed(2))),
+            texttemplate:shown.length <= 8 ? "%{text}" : "",
+            textfont:{size:11},
+            colorscale:[[0,"#c45e68"],[0.5,"#f3f5f7"],[1,"#07878a"]],
+            colorbar:{thickness:10,len:.84,tickvals:[-1,0,1],outlinewidth:0},
+            hovertemplate:"%{x} / %{y}: %{z:.3f}<extra></extra>"
+        }],{margin:{l:92,r:15,t:10,b:75},xaxis:{automargin:true},yaxis:{autorange:"reversed",automargin:true}});
+        $("corrNote").textContent = (names.length > shown.length ? "Showing first 12 numerical columns. " : "") + "Correlation does not establish causation.";
+    } else {
+        clearChart("correlation","No numerical columns available.");
+    }
+    const entries = Object.entries(stats.anomalies).sort((a,b)=>b[1].outlier_count-a[1].outlier_count);
+    const shownOutliers = entries.slice(0,12);
+    if (shownOutliers.length) {
+        await chart("anomalyChart", [{
+            type:"bar",orientation:"h",
+            y:shownOutliers.map(([name])=>label(name)),
+            x:shownOutliers.map(([,item])=>item.outlier_count),
+            marker:{color:shownOutliers.map(([,item])=>item.outlier_count>0?"#087f82":"#a6b9c8")},
+            text:shownOutliers.map(([,item])=>String(item.outlier_count)),
+            textposition:"auto",
+            hovertemplate:"%{y}: %{x} flagged values<extra></extra>"
+        }],{margin:{l:98,r:20,t:9,b:40},
+            xaxis:{rangemode:"tozero",tickformat:"d",gridcolor:themeVar("--grid"),title:"Flagged values"},
+            yaxis:{autorange:"reversed",automargin:true}});
+        $("anomalyNote").textContent = (entries.length > shownOutliers.length ? "Showing 12 columns with the most flags. " : "") + "Flagged observations are not necessarily errors.";
+    } else {
+        clearChart("anomalyChart","Insufficient numerical data for IQR analysis.");
+    }
+}
+
+async function renderReport() {
+    const p=report.profile, s=report.statistics;
+    $("rows").textContent=format(p.rows);
+    $("columns").textContent=format(p.columns);
+    $("completeness").textContent=format(p.completeness_percentage)+"%";
+    $("duplicates").textContent=format(p.duplicate_rows);
+    $("numericNote").textContent=format(s.numeric_columns)+" numerical fields";
+    $("missingNote").textContent=format(p.missing_values)+" missing cells";
+    table($("quality"),["Column","Type","Missing %","Unique"],p.column_details.map(c=>[c.name,c.dtype,format(c.missing_percentage)+"%",c.unique_values]));
+    table($("statistics"),["Column","Count","Mean","Median","Std. Dev.","Minimum","Maximum","Q1","Q3"],
+        Object.entries(s.descriptive_statistics).map(([name,x])=>[name,x.count,x.mean,x.median,x.std,x.min,x.max,x.q1,x.q3]));
+    table($("strongCorrelations"),["Column 1","Column 2","Correlation","Direction"],
+        s.strong_correlations.map(x=>[x.column_1,x.column_2,x.correlation,x.direction]));
+    suggestions();
+    await renderCharts();
+}
+
+async function loadDataset(file=null) {
+    status("Analyzing dataset…","busy");
+    let result;
+    if (file) {
+        if (file.size > 10*1024*1024) throw new Error("Choose a file under 10 MB.");
+        const form = new FormData(); form.append("file",file);
+        result = await request("/api/datasets/inspect",{method:"POST",body:form});
+    } else result=await request("/api/sample/inspect");
+    resetQuery();
+    activeFile=file; report=result;
+    $("datasetName").textContent=file?file.name:"sales_data.csv";
+    $("datasetMeta").textContent=(file?"Uploaded dataset":"Sample dataset")+" · "+format(report.profile.rows)+" rows · "+format(report.profile.columns)+" columns";
+    await renderReport();
+    status("Dataset ready","success");
+}
+
+async function generatePlan() {
+    const question=$("question").value.trim();
+    if (!question) { status("Enter an analytical question.","error"); $("question").focus(); return; }
+    resetQuery();
+    status("Generating SQL…","busy");
+    const form=new FormData(); form.append("question",question);
+    if(activeFile) form.append("file",activeFile);
+    currentPlan=await request("/api/analysis/plan",{method:"POST",body:form});
+    $("sql").textContent=currentPlan.sql_query;
+    $("planInfo").textContent=currentPlan.question+" · "+currentPlan.attempts+" attempt"+(currentPlan.attempts===1?"":"s");
+    $("review").classList.remove("hidden");
+    status("SQL ready for review","success");
+}
+
+async function renderResults() {
+    const result=lastResult, data=result.data;
+    $("resultPanel").classList.remove("hidden");
+    $("answer").textContent=data.length===1
+        ? Object.entries(data[0]).map(([key,value])=>key.replaceAll("_"," ")+": "+format(value)).join("  ·  ")
+        : result.answer;
+    $("resultInfo").textContent="Source: "+result.source+" · "+result.rows_returned+" returned "+(result.rows_returned===1?"row":"rows")+" · Result limit: "+result.row_limit;
+    table($("results"),result.columns,data.map(row=>result.columns.map(column=>row[column])));
+    clearChart("resultChart");
+    $("resultChart").classList.add("hidden");
+    if(data.length>1&&data.length<=50&&result.columns.length>=2){
+        const x=result.columns.find(col=>data.every(row=>typeof row[col]==="string"));
+        const y=result.columns.find(col=>data.every(row=>typeof row[col]==="number"));
+        if(x&&y){
+            $("resultChart").classList.remove("hidden");
+            await chart("resultChart",[{type:"bar",x:data.map(row=>label(row[x])),y:data.map(row=>row[y]),marker:{color:"#087f82"}}],
+                {yaxis:{title:label(y),gridcolor:themeVar("--grid")},xaxis:{automargin:true}});
+        }
+    }
+}
+
+async function executePlan() {
+    if(!currentPlan)return;
+    status("Executing approved query…","busy");
+    const form=new FormData();
+    form.append("sql",currentPlan.sql_query);form.append("plan_token",currentPlan.plan_token);form.append("approved","true");
+    if(activeFile)form.append("file",activeFile);
+    lastResult=await request("/api/analysis/execute",{method:"POST",body:form});
+    currentPlan=null;
+    $("review").classList.add("hidden");
+    await renderResults();
+    status("Verified query completed","success");
+    $("resultPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function downloadJson(payload, filename) {
+    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+    const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("sample").onclick=()=>action(()=>loadDataset());
+$("upload").onclick=()=>$("file").click();
+$("file").onchange=()=>{
+    const file=$("file").files[0];$("file").value="";
+    if(file)action(()=>loadDataset(file));
+};
+$("plan").onclick=()=>action(generatePlan);
+$("execute").onclick=()=>action(executePlan);
+$("cancel").onclick=()=>{currentPlan=null;$("review").classList.add("hidden");status("Query cancelled");controls();};
+$("download").onclick=()=>{if(report)downloadJson({dataset:activeFile?activeFile.name:"sales_data.csv",...report,query_result:lastResult},"analytics_report.json");};
+$("resultExport").onclick=()=>{if(lastResult)downloadJson(lastResult,"query_result.json");};
+$("theme").onclick=()=>action(async()=>{
+    const root=document.documentElement;
+    const dark=root.dataset.theme!=="dark";
+    root.dataset.theme=dark?"dark":"light";
+    $("theme").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");
+    if(report) await renderCharts();
+    if(lastResult) await renderResults();
+});
+document.querySelectorAll(".nav a").forEach(link=>link.addEventListener("click",()=>{
+    document.querySelectorAll(".nav a").forEach(item=>item.classList.remove("active"));
+    link.classList.add("active");
+}));
+suggestions();
+controls();
+// Safe bundled sample is loaded automatically; no external AI call is made.
+action(()=>loadDataset());
+</script>
+</body>
+</html>

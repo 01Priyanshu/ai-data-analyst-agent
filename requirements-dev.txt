@@ -1,0 +1,5 @@
+-r requirements-benchmark.txt
+pytest
+pytest-cov
+ruff
+httpx
