@@ -11,3 +11,4 @@ langgraph
 fastapi
 uvicorn
 python-multipart
+plotly

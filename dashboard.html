@@ -1,0 +1,912 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Analyst | Analytics Workspace</title>
+    <script src="/plotly.js"></script>
+
+    <style>
+        :root {
+            --bg: #090e1a;
+            --panel: #111827;
+            --border: #253047;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #818cf8;
+            --green: #34d399;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", sans-serif;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #0d1320;
+            border-bottom: 1px solid var(--border);
+            padding: 18px 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            background: #6366f1;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .brand h1 {
+            font-size: 17px;
+            margin: 0 0 4px;
+        }
+
+        .brand p, .muted {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 0;
+        }
+
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        main {
+            width: min(1440px, 94%);
+            margin: 32px auto 64px;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 23px;
+        }
+
+        h3 {
+            margin: 0 0 18px;
+            font-size: 16px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .workspace {
+            margin-bottom: 22px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 18px;
+        }
+
+        button {
+            border: 1px solid var(--border);
+            background: #202b40;
+            color: var(--text);
+            padding: 11px 17px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        button.primary {
+            background: #6366f1;
+            border-color: #6366f1;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.15);
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        input, textarea {
+            background: #0b1220;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px;
+            border-radius: 9px;
+            font-family: inherit;
+            max-width: 100%;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            resize: vertical;
+            font-size: 14px;
+        }
+
+        textarea:focus, input:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .status {
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .status.error {
+            color: #fca5a5;
+        }
+
+        .status.success {
+            color: var(--green);
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .metric-value {
+            display: block;
+            margin-top: 12px;
+            font-size: 29px;
+            font-weight: 650;
+            letter-spacing: -1px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .wide {
+            margin-bottom: 18px;
+        }
+
+        .table-wrap {
+            overflow: auto;
+            max-height: 400px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 11px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            background: #121c2d;
+            position: sticky;
+            top: 0;
+        }
+
+        td { color: #e2e8f0; }
+
+        .chart {
+            width: 100%;
+            min-height: 310px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        pre {
+            background: #090e1a;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #c4b5fd;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .query-review {
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 22px;
+        }
+
+        .answer {
+            border-left: 3px solid var(--green);
+            padding: 14px;
+            background: #0c211e;
+            border-radius: 6px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .dataset-name {
+            color: var(--accent);
+            font-size: 14px;
+            margin-top: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        footer {
+            color: var(--muted);
+            font-size: 12px;
+            text-align: center;
+            padding: 24px;
+        }
+
+        @media (max-width: 950px) {
+            .metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .panel { padding: 16px; }
+
+            header { padding: 14px; }
+
+            .metric-value { font-size: 23px; }
+
+            .actions button { flex: 1; }
+        }
+    </style>
+</head>
+
+<body>
+<header>
+    <div class="brand">
+        <div class="logo">A</div>
+        <div>
+            <h1>AI Data Analyst</h1>
+            <p>Analytics Workspace</p>
+        </div>
+    </div>
+
+    <a href="/api/docs" target="_blank" rel="noopener">
+        API Docs
+    </a>
+</header>
+
+<main>
+    <section class="panel workspace">
+        <h2>Dataset workspace</h2>
+        <p class="muted">
+            Analyze CSV, Excel and Parquet datasets up to 10 MB.
+        </p>
+
+        <div class="actions">
+            <button id="sample" class="primary">
+                Load sample dataset
+            </button>
+
+            <input type="file" id="file"
+                   accept=".csv,.xlsx,.parquet">
+
+            <button id="upload">
+                Analyze file
+            </button>
+
+            <button id="download" disabled>
+                Export JSON report
+            </button>
+        </div>
+
+        <div id="datasetName" class="dataset-name">
+            No dataset loaded
+        </div>
+
+        <div id="status" class="status" role="status"
+             aria-live="polite">
+            Choose a dataset to begin.
+        </div>
+    </section>
+
+    <section class="metrics">
+        <div class="panel">
+            <span class="metric-label">Total records</span>
+            <span class="metric-value" id="rows">—</span>
+        </div>
+
+        <div class="panel">
+            <span class="metric-label">Columns</span>
+            <span class="metric-value" id="columns">—</span>
+        </div>
+
+        <div class="panel">
+            <span class="metric-label">Completeness</span>
+            <span class="metric-value" id="completeness">—</span>
+        </div>
+
+        <div class="panel">
+            <span class="metric-label">Duplicate rows</span>
+            <span class="metric-value" id="duplicates">—</span>
+        </div>
+    </section>
+
+    <section class="grid">
+        <div class="panel">
+            <h3>AI analytics assistant</h3>
+
+            <p class="muted">
+                Ask a business question, review the generated SQL,
+                and approve its execution.
+            </p>
+
+            <div class="actions">
+                <textarea id="question"
+                    placeholder="What is the total revenue by region?"
+                    maxlength="2000"></textarea>
+
+                <button id="plan" class="primary" disabled>
+                    Generate SQL
+                </button>
+            </div>
+
+            <div id="review" class="query-review hidden">
+                <h3>Review proposed query</h3>
+
+                <p id="planInfo" class="muted"></p>
+
+                <pre id="sql"></pre>
+
+                <div class="actions">
+                    <button id="execute" class="primary">
+                        Approve and execute
+                    </button>
+
+                    <button id="cancel">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+
+            <p class="muted" style="margin-top: 18px">
+                AI planning sends your question and column schema
+                to Gemini. Use non-sensitive datasets.
+            </p>
+        </div>
+
+        <div class="panel">
+            <h3>Data quality overview</h3>
+            <div id="quality" class="table-wrap muted">
+                Load a dataset to view column quality.
+            </div>
+        </div>
+    </section>
+
+    <section id="resultPanel" class="panel wide hidden">
+        <h3>Verified query results</h3>
+        <div id="answer" class="answer"></div>
+        <p id="resultInfo" class="muted"></p>
+        <div id="results" class="table-wrap"></div>
+        <div id="resultChart" class="chart hidden"></div>
+    </section>
+
+    <section class="grid">
+        <div class="panel">
+            <h3>Correlation heatmap</h3>
+            <div id="correlation" class="chart muted">
+                Load numerical data to display correlations.
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Anomaly detection</h3>
+            <div id="anomalyChart" class="chart muted">
+                Load a dataset to detect outliers.
+            </div>
+
+            <p class="muted">
+                IQR-based flags identify unusual values,
+                not necessarily incorrect records.
+            </p>
+        </div>
+    </section>
+
+    <section class="panel wide">
+        <h3>Descriptive statistics</h3>
+        <div id="statistics" class="table-wrap muted">
+            No statistics available.
+        </div>
+    </section>
+
+    <section class="panel wide">
+        <h3>Strong correlations</h3>
+        <div id="strongCorrelations" class="table-wrap muted">
+            No correlation report available.
+        </div>
+    </section>
+</main>
+
+<footer>
+    Built by Priyanshu Patra · Python · FastAPI · DuckDB · LangGraph
+</footer>
+
+<script>
+    const $ = id => document.getElementById(id);
+
+    let activeFile = null;
+    let report = null;
+    let currentPlan = null;
+    let lastResult = null;
+    let busy = false;
+
+    function format(value) {
+        if (value === null || value === undefined) return "—";
+
+        if (typeof value === "number") {
+            return value.toLocaleString("en-US", {
+                maximumFractionDigits: 4
+            });
+        }
+
+        return String(value);
+    }
+
+    function chartLabel(value) {
+        return String(value)
+            .replaceAll("<", "‹")
+            .replaceAll(">", "›");
+    }
+
+    function status(message, type = "") {
+        $("status").textContent = message;
+        $("status").className = `status ${type}`;
+    }
+
+    function updateControls() {
+        $("sample").disabled = busy;
+        $("upload").disabled = busy;
+        $("file").disabled = busy;
+        $("question").disabled = busy;
+        $("download").disabled = busy || !report;
+        $("plan").disabled = busy || !report;
+        $("execute").disabled = busy || !currentPlan;
+        $("cancel").disabled = busy;
+    }
+
+    async function runAction(callback) {
+        if (busy) return;
+
+        busy = true;
+        updateControls();
+
+        try {
+            await callback();
+        } catch (error) {
+            status(error.message, "error");
+        } finally {
+            busy = false;
+            updateControls();
+        }
+    }
+
+    async function request(url, options = {}) {
+        const response = await fetch(url, options);
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof result.detail === "string"
+                    ? result.detail
+                    : "The request could not be completed."
+            );
+        }
+
+        return result;
+    }
+
+    function makeTable(target, columns, records) {
+        target.replaceChildren();
+
+        if (!records.length) {
+            target.textContent = "No matching records.";
+            return;
+        }
+
+        const table = document.createElement("table");
+        const head = table.createTHead();
+        const header = head.insertRow();
+
+        columns.forEach(column => {
+            const th = document.createElement("th");
+            th.textContent = column;
+            header.appendChild(th);
+        });
+
+        const body = table.createTBody();
+
+        records.forEach(record => {
+            const row = body.insertRow();
+
+            record.forEach(value => {
+                const cell = row.insertCell();
+                cell.textContent = format(value);
+            });
+        });
+
+        target.appendChild(table);
+    }
+
+    function plotLayout(extra = {}) {
+        return {
+            paper_bgcolor: "transparent",
+            plot_bgcolor: "transparent",
+            font: { color: "#94a3b8", size: 12 },
+            margin: { l: 75, r: 20, t: 15, b: 80 },
+            height: 330,
+            autosize: true,
+            ...extra
+        };
+    }
+
+    const plotConfig = {
+        responsive: true,
+        displaylogo: false
+    };
+
+    function resetQuery() {
+        currentPlan = null;
+        lastResult = null;
+        $("review").classList.add("hidden");
+        $("resultPanel").classList.add("hidden");
+        $("sql").textContent = "";
+        updateControls();
+    }
+
+    async function renderReport() {
+        const profile = report.profile;
+        const stats = report.statistics;
+
+        $("rows").textContent = format(profile.rows);
+        $("columns").textContent = format(profile.columns);
+        $("completeness").textContent =
+            `${format(profile.completeness_percentage)}%`;
+        $("duplicates").textContent =
+            format(profile.duplicate_rows);
+
+        makeTable(
+            $("quality"),
+            ["Column", "Type", "Missing %", "Unique"],
+            profile.column_details.map(item => [
+                item.name,
+                item.dtype,
+                item.missing_percentage,
+                item.unique_values
+            ])
+        );
+
+        makeTable(
+            $("statistics"),
+            [
+                "Column", "Count", "Mean", "Median",
+                "Std. Dev.", "Minimum", "Maximum"
+            ],
+            Object.entries(stats.descriptive_statistics)
+                .map(([name, item]) => [
+                    name, item.count, item.mean,
+                    item.median, item.std, item.min, item.max
+                ])
+        );
+
+        makeTable(
+            $("strongCorrelations"),
+            ["Column 1", "Column 2", "Correlation", "Direction"],
+            stats.strong_correlations.map(item => [
+                item.column_1,
+                item.column_2,
+                item.correlation,
+                item.direction
+            ])
+        );
+
+        const names = Object.keys(stats.correlation_matrix);
+
+        if (names.length) {
+            await Plotly.react(
+                $("correlation"),
+                [{
+                    type: "heatmap",
+                    x: names.map(chartLabel),
+                    y: names.map(chartLabel),
+                    z: names.map(first =>
+                        names.map(second =>
+                            stats.correlation_matrix[first][second]
+                        )
+                    ),
+                    zmin: -1,
+                    zmax: 1,
+                    colorscale: [
+                        [0, "#ef4444"],
+                        [0.5, "#172033"],
+                        [1, "#6366f1"]
+                    ],
+                    hovertemplate:
+                        "%{x} / %{y}: %{z:.3f}<extra></extra>"
+                }],
+                plotLayout({
+                    margin: { l: 100, r: 20, t: 15, b: 80 }
+                }),
+                plotConfig
+            );
+        } else {
+            Plotly.purge($("correlation"));
+            $("correlation").textContent =
+                "No numerical columns available.";
+        }
+
+        const anomalies = Object.entries(stats.anomalies);
+
+        if (anomalies.length) {
+            await Plotly.react(
+                $("anomalyChart"),
+                [{
+                    type: "bar",
+                    x: anomalies.map(([name]) => chartLabel(name)),
+                    y: anomalies.map(([, item]) => item.outlier_count),
+                    marker: { color: "#818cf8" },
+                    hovertemplate:
+                        "%{x}: %{y} flagged values<extra></extra>"
+                }],
+                plotLayout({
+                    yaxis: {
+                        title: "Flagged values",
+                        rangemode: "tozero",
+                        gridcolor: "#253047"
+                    }
+                }),
+                plotConfig
+            );
+        } else {
+            Plotly.purge($("anomalyChart"));
+            $("anomalyChart").textContent =
+                "Insufficient numerical data for IQR analysis.";
+        }
+    }
+
+    async function loadDataset(file = null) {
+        resetQuery();
+        status("Analyzing dataset...");
+
+        let result;
+
+        if (file) {
+            const form = new FormData();
+            form.append("file", file);
+
+            result = await request("/api/datasets/inspect", {
+                method: "POST",
+                body: form
+            });
+        } else {
+            result = await request("/api/sample/inspect");
+        }
+
+        activeFile = file;
+        report = result;
+
+        $("datasetName").textContent =
+            file ? file.name : "Sample · sales_data.csv";
+
+        await renderReport();
+
+        status("Dataset analysis completed.", "success");
+    }
+
+    async function generatePlan() {
+        if (!report) return;
+
+        const question = $("question").value.trim();
+
+        if (!question) {
+            status("Enter an analytical question.", "error");
+            return;
+        }
+
+        resetQuery();
+        status("Generating and validating SQL...");
+
+        const form = new FormData();
+
+        form.append("question", question);
+
+        if (activeFile) form.append("file", activeFile);
+
+        currentPlan = await request("/api/analysis/plan", {
+            method: "POST",
+            body: form
+        });
+
+        $("sql").textContent = currentPlan.sql_query;
+
+        $("planInfo").textContent =
+            `${currentPlan.question} · Attempts: ${currentPlan.attempts}`;
+
+        $("review").classList.remove("hidden");
+
+        status("SQL validated. Review before execution.", "success");
+    }
+
+    async function executePlan() {
+        if (!currentPlan) return;
+
+        status("Executing approved query...");
+
+        const form = new FormData();
+
+        form.append("sql", currentPlan.sql_query);
+        form.append("plan_token", currentPlan.plan_token);
+        form.append("approved", "true");
+
+        if (activeFile) form.append("file", activeFile);
+
+        lastResult = await request("/api/analysis/execute", {
+            method: "POST",
+            body: form
+        });
+
+        $("answer").textContent = lastResult.answer;
+
+        $("resultInfo").textContent =
+            `Source: ${lastResult.source} · ` +
+            `${lastResult.rows_returned} returned rows · ` +
+            `Maximum result rows: ${lastResult.row_limit}`;
+
+        makeTable(
+            $("results"),
+            lastResult.columns,
+            lastResult.data.map(row =>
+                lastResult.columns.map(column => row[column])
+            )
+        );
+
+        $("resultPanel").classList.remove("hidden");
+
+        const chart = $("resultChart");
+
+        Plotly.purge(chart);
+        chart.classList.add("hidden");
+
+        const data = lastResult.data;
+
+        if (data.length > 1 && lastResult.columns.length >= 2) {
+            const x = lastResult.columns.find(column =>
+                data.every(row => typeof row[column] === "string")
+            );
+
+            const y = lastResult.columns.find(column =>
+                data.every(row => typeof row[column] === "number")
+            );
+
+            if (x && y && data.length <= 50) {
+                chart.classList.remove("hidden");
+
+                await Plotly.react(
+                    chart,
+                    [{
+                        type: "bar",
+                        x: data.map(row => chartLabel(row[x])),
+                        y: data.map(row => row[y]),
+                        marker: { color: "#818cf8" }
+                    }],
+                    plotLayout({
+                        yaxis: {
+                            title: chartLabel(y),
+                            gridcolor: "#253047"
+                        }
+                    }),
+                    plotConfig
+                );
+            }
+        }
+
+        currentPlan = null;
+        $("review").classList.add("hidden");
+
+        status("Verified query execution completed.", "success");
+    }
+
+    function downloadReport() {
+        if (!report) return;
+
+        const payload = {
+            dataset: activeFile
+                ? activeFile.name
+                : "sales_data.csv",
+            ...report,
+            query_result: lastResult
+        };
+
+        const blob = new Blob(
+            [JSON.stringify(payload, null, 2)],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "analytics_report.json";
+        link.click();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    $("sample").onclick = () =>
+        runAction(() => loadDataset());
+
+    $("upload").onclick = () => {
+        const file = $("file").files[0];
+
+        if (!file) {
+            status("Choose a supported file first.", "error");
+            return;
+        }
+
+        runAction(() => loadDataset(file));
+    };
+
+    $("plan").onclick = () => runAction(generatePlan);
+
+    $("execute").onclick = () => runAction(executePlan);
+
+    $("cancel").onclick = () => {
+        currentPlan = null;
+        $("review").classList.add("hidden");
+        status("Query cancelled.");
+        updateControls();
+    };
+
+    $("download").onclick = downloadReport;
+
+    updateControls();
+</script>
+</body>
+</html>
